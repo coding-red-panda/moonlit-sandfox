@@ -1,0 +1,59 @@
+# Local development environment.
+#
+#   docker compose up -d                          # start the containers
+#   docker compose exec web bin/setup --skip-server   # first time: gems + database
+#   docker compose exec web bin/dev               # run the server on http://localhost:3000
+#
+# The "web" container idles by default so RubyMine (or you) can run the server,
+# tests, console, debugger, etc. inside it with `docker compose exec`.
+name: moonlit-sandfox
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    init: true # lets `sleep infinity` stop immediately on `docker compose down`
+    volumes:
+      - .:/rails                       # your code, shared both ways with Windows
+      - bundle:/usr/local/bundle       # Linux-compiled gems, kept out of your project folder
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: mysql
+      # System tests use the selenium container when it is running (see below).
+      SELENIUM_HOST: selenium
+      CAPYBARA_SERVER_PORT: "45678"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      # Exposed so RubyMine's Database tool can connect (root, no password).
+      # Set MYSQL_HOST_PORT if you already have MySQL on 3306 on Windows.
+      - "${MYSQL_HOST_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Only needed for system tests: `docker compose --profile system-tests up -d`
+  selenium:
+    image: selenium/standalone-chromium
+    profiles: ["system-tests"]
+    restart: unless-stopped
+
+volumes:
+  bundle:
+  mysql-data:

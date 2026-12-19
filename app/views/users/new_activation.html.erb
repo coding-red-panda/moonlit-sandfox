@@ -1,0 +1,15 @@
+<h1>Resend activation email</h1>
+
+<% if notice %><p class="notice"><%= notice %></p><% end %>
+<% if alert %><p class="alert"><%= alert %></p><% end %>
+
+<p>Enter the email address you signed up with and we'll send you a new activation link.</p>
+
+<%= form_with url: resend_activation_users_path do |form| %>
+  <div>
+    <%= form.label :email %>
+    <%= form.email_field :email, required: true, autocomplete: 'email' %>
+  </div>
+
+  <%= form.submit 'Resend activation email' %>
+<% end %>

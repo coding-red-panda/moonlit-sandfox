@@ -1,0 +1,11 @@
+#!/bin/bash -e
+# Entrypoint for the development container (see Dockerfile.dev / compose.yaml).
+
+# A server killed uncleanly leaves its pid file behind in the bind mount,
+# which would stop the next `rails server` from starting.
+rm -f /rails/tmp/pids/server.pid
+
+# Install gems into the bundle volume when the Gemfile has changed.
+bundle check > /dev/null 2>&1 || bundle install
+
+exec "${@}"
